@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Gastos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Skip artifact shell — fixed styles served beside every artifact.
+   Tokens, utilities and components (basecoat 1.0 markup, no CDN); artifacts
+   override --accent for their own identity. */
+:root {
+  color-scheme: light dark;
+  --accent: #2563eb;
+  --accent-contrast: #ffffff;
+  --accent-text: color-mix(in srgb, var(--accent) 72%, #000);
+  --bg: #f8f9fb;
+  --surface: #ffffff;
+  --text: #14171f;
+  --text-muted: #5b6472;
+  --border: rgba(20, 23, 31, 0.10);
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(20, 23, 31, 0.08);
+  --space: 16px;
+  --success: #0a7a35;
+  --danger: #c0262d;
+  --warning: #8a5300;
+}
+/* Theme resolution. Without data-theme the viewer's system preference decides,
+   as it always did. With it, the artifact's own choice wins in BOTH directions:
+   a page that hardcodes one palette must not be handed the opposite set of
+   tokens by the machine it happens to be opened on. The dark values appear
+   twice because a media query cannot be folded into a selector list.
+   The attribute sits inside :where() so these blocks keep the specificity of a
+   bare :root — the page's own <style> is linked after this file and must go on
+   overriding any token it wants, exactly as it could before. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --accent-text: color-mix(in srgb, var(--accent) 78%, #fff);
+    --bg: #101318;
+    --surface: #181c23;
+    --text: #eef1f6;
+    --text-muted: #9aa4b2;
+    --border: rgba(238, 241, 246, 0.12);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --success: #4ade80;
+    --danger: #f87171;
+    --warning: #fbbf24;
+  }
+}
+:root:where([data-theme="dark"]) {
+  color-scheme: dark;
+  --accent-text: color-mix(in srgb, var(--accent) 78%, #fff);
+  --bg: #101318;
+  --surface: #181c23;
+  --text: #eef1f6;
+  --text-muted: #9aa4b2;
+  --border: rgba(238, 241, 246, 0.12);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #fbbf24;
+}
+:root:where([data-theme="light"]) { color-scheme: light; }
+/* Pages generated before the shell had its own components still link the
+   basecoat CDN, which reads its own tokens and switches theme only on a
+   .dark class. Bridged to the shell's, whatever of it those pages use takes
+   the page's accent and follows the declared theme. Its --accent token is a
+   hover tint, renamed in its theme as --color-accent; the shell's --accent is
+   the brand colour, so the tint is derived from it here. */
+:root {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-contrast);
+  --secondary: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --secondary-foreground: var(--text);
+  --muted: color-mix(in srgb, var(--text) 5%, var(--surface));
+  --muted-foreground: var(--text-muted);
+  --color-accent: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --color-accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--accent);
+}
+* { box-sizing: border-box; }
+/* The reset the pages were written against: they all linked basecoat, which
+   ships Tailwind's. Its components now live here, so the reset does too. */
+*, ::before, ::after, ::backdrop { margin: 0; padding: 0; border: 0 solid; }
+/* Preflight's rule too: without it a component class that sets display
+   (.alert, .card, .btn…) beats the hidden attribute and shows the element. */
+[hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+.hidden { display: none !important; }
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: inherit; }
+b, strong { font-weight: bolder; }
+ol, ul, menu { list-style: none; }
+svg, video, canvas, iframe { display: block; vertical-align: middle; }
+button, input, select, textarea { color: inherit; background-color: transparent; border-radius: 0; }
+table { border-collapse: collapse; }
+hr { height: 0; color: inherit; border-top-width: 1px; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+
+.shell-container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+.shell-section { padding: calc(var(--space) * 2) 0; }
+.shell-grid { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.shell-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: var(--space); }
+.shell-footer { padding: 24px 0 40px; color: var(--text-muted); font-size: 13px; }
+
+.shell-hero { padding: calc(var(--space) * 3) 0 calc(var(--space) * 2); }
+.shell-hero h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.15; margin: 0 0 10px; text-wrap: balance; }
+.shell-hero p { color: var(--text-muted); max-width: 60ch; margin: 0; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--space);
+}
+
+.kpi { display: flex; flex-direction: column; gap: 4px; }
+.kpi .kpi-value { font-size: clamp(22px, 2.3vw, 28px); font-weight: 650; line-height: 1.1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.kpi .kpi-label { font-size: 13px; color: var(--text-muted); }
+.kpi .kpi-delta { font-size: 12.5px; font-weight: 600; }
+.kpi .kpi-delta.up { color: var(--success); }
+.kpi .kpi-delta.down { color: var(--danger); }
+
+table.shell-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.shell-table th {
+  text-align: left; font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 600;
+}
+table.shell-table th, table.shell-table td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--border); }
+table.shell-table td.num, table.shell-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+
+.chart-box { width: 100%; min-height: 220px; }
+.chart-box svg { width: 100%; height: auto; display: block; }
+.chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 12px; font-size: 12.5px; color: var(--text-muted); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.chart-legend b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.muted { color: var(--text-muted); }
+.accent { color: var(--accent-text); }
+.shell-badge, .eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-text);
+}
+/* A pill keeps its content width inside flex and grid columns, which would
+   otherwise stretch it across the card; a centred parent still centres it. */
+.shell-badge, .eyebrow, .badge { width: fit-content; max-width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell-fade { animation: shell-fade 400ms ease both; }
+  @keyframes shell-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* Layout and type utilities: what the pages kept spelling in style="".
+   Spacing and type sizes follow Tailwind's scale; there is no Tailwind. */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: var(--space); }
+.between { justify-content: space-between; }
+.grow { flex: 1 1 0; min-width: 0; }
+.cols-2, .cols-3, .cols-4, .cols-5 { display: grid; gap: var(--space); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) {
+  .cols-2, .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) { .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.gap-1 { gap: 4px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; } .gap-6 { gap: 24px; }
+.m-0 { margin: 0; }
+.mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; }
+.mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; }
+.p-2 { padding: 8px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-6 { padding: 24px; }
+.text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; }
+.text-lg { font-size: 18px; } .text-xl { font-size: 20px; line-height: 1.35; }
+.text-2xl { font-size: 24px; line-height: 1.25; } .text-3xl { font-size: 30px; line-height: 1.2; }
+.font-medium { font-weight: 500; } .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; }
+.text-right { text-align: right; } .text-center { text-align: center; }
+.nowrap { white-space: nowrap; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.w-full { width: 100%; }
+.text-success { color: var(--success); } .text-danger { color: var(--danger); } .text-warning { color: var(--warning); }
+
+/* Components, with basecoat 1.0 markup (variants and sizes are data
+   attributes) and the shell tokens, so a page needs neither component CSS
+   nor a CSS framework. An older page that also links basecoat gets these
+   rules after it, over the same properties. */
+button, input, select, textarea { font: inherit; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: calc(var(--radius) - 2px);
+  background: var(--accent); color: var(--accent-contrast);
+  font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.btn:hover { background: color-mix(in srgb, var(--accent) 86%, #000); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+.btn[data-variant="secondary"] { background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text); }
+.btn[data-variant="secondary"]:hover { background: color-mix(in srgb, var(--text) 14%, var(--surface)); }
+.btn[data-variant="outline"] { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn[data-variant="ghost"] { background: transparent; color: var(--text); }
+.btn[data-variant="outline"]:hover, .btn[data-variant="ghost"]:hover { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.btn[data-variant="destructive"] { background: var(--danger); color: var(--bg); }
+.btn[data-variant="destructive"]:hover { background: color-mix(in srgb, var(--danger) 86%, var(--text)); }
+.btn[data-variant="link"] { height: auto; padding: 0; background: none; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+.btn[data-size="sm"] { height: 30px; padding: 0 10px; font-size: 13px; }
+.btn[data-size="lg"] { height: 42px; padding: 0 20px; font-size: 15px; }
+.btn[data-size="icon"] { width: 36px; padding: 0; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border: 1px solid transparent; border-radius: 999px; background: var(--accent); color: var(--accent-contrast);
+  font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.badge[data-variant="secondary"] { background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text); }
+.badge[data-variant="outline"] { background: transparent; color: var(--text); border-color: var(--border); }
+.badge[data-variant="destructive"] { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }
+
+.alert {
+  display: grid; gap: 4px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); font-size: 14px;
+}
+.alert h2, .alert h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.alert p, .alert section { margin: 0; color: var(--text-muted); }
+.alert[data-variant="destructive"] { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); color: var(--danger); }
+
+.card {
+  display: flex; flex-direction: column; gap: 16px; padding: 20px 0;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) + 2px);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+}
+.card > header, .card > section, .card > footer { padding: 0 20px; }
+.card > header { display: grid; gap: 4px; }
+.card > header h2, .card > header h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.card > header p { margin: 0; color: var(--text-muted); font-size: 14px; }
+.card > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.input {
+  width: 100%; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+  background: var(--surface); color: var(--text); font-size: 14px;
+}
+textarea.input { min-height: 84px; resize: vertical; }
+.input::placeholder { color: var(--text-muted); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 14px; font-weight: 500; }
+.field [role="alert"] { color: var(--danger); font-size: 13px; }
+
+dialog.dialog {
+  width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 0;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px);
+  background: var(--surface); color: var(--text); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+dialog.dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog.dialog > div { display: grid; gap: 16px; padding: 24px; }
+dialog.dialog header { display: grid; gap: 4px; }
+dialog.dialog header h2 { margin: 0; font-size: 18px; font-weight: 600; }
+dialog.dialog header p { margin: 0; color: var(--text-muted); font-size: 14px; }
+dialog.dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.tabs { display: grid; gap: 12px; }
+.tabs > [role="tablist"] {
+  display: inline-flex; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; overflow-x: auto;
+  border-radius: var(--radius); background: color-mix(in srgb, var(--text) 6%, var(--surface));
+}
+.tabs [role="tab"] {
+  padding: 6px 12px; border: 0; border-radius: calc(var(--radius) - 4px); background: transparent;
+  color: var(--text-muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.tabs [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.tabs [role="tabpanel"][hidden] { display: none; }
+
+.accordion > details { border-bottom: 1px solid var(--border); }
+.accordion > details > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 0; font-weight: 500; list-style: none; cursor: pointer;
+}
+.accordion > details > summary::-webkit-details-marker { display: none; }
+.accordion > details > summary::after { content: "+"; color: var(--text-muted); font-size: 18px; line-height: 1; }
+.accordion > details[open] > summary::after { content: "\2212"; }
+.accordion > details > :not(summary) { margin: 0 0 14px; color: var(--text-muted); }
+
+.toaster {
+  position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 8px;
+  width: min(360px, calc(100vw - 32px)); pointer-events: none;
+}
+.toaster .toast { pointer-events: auto; transition: opacity 200ms ease, transform 200ms ease; }
+.toaster .toast[aria-hidden="true"] { opacity: 0; transform: translateY(8px); }
+.toaster .toast-content {
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); font-size: 13px;
+}
+.toaster .toast-content h2 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+.toaster .toast-content p { margin: 0; color: var(--text-muted); }
+
+/* skipUI building blocks. */
+.skip-table-search { max-width: 320px; margin-bottom: 12px; }
+.skip-table-wrap { overflow-x: auto; }
+table.shell-table th[data-sort] { cursor: pointer; user-select: none; }
+table.shell-table th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 9px; }
+table.shell-table th[aria-sort="descending"]::after { content: " \25BC"; font-size: 9px; }
+table.shell-table td.skip-table-empty { color: var(--text-muted); text-align: center; padding: 24px 0; }
+.skip-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13px; color: var(--text-muted); }
+.toaster .toast[data-type="success"] .toast-content { border-left: 3px solid var(--success); }
+.toaster .toast[data-type="error"] .toast-content { border-left: 3px solid var(--danger); }
+
+</style>
+<script>
+/* Skip artifact shell — fixed helpers served beside every artifact. */
+(function () {
+  "use strict";
+
+  var fmt = {
+    num: function (v, opts) { return new Intl.NumberFormat("pt-BR", opts || {}).format(v); },
+    brl: function (v) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v); },
+    pct: function (v) { return new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 }).format(v); },
+    compact: function (v) { return new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(v); },
+    brlCompact: function (v) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 }).format(v); }
+  };
+
+  // axisLabels formats the five y-axis ticks in the unit the chart declared
+  // (percent, BRL or plain numbers), compact so long values never clip, with
+  // the fewest decimals that still print every tick exactly (1,5 mi, not 2 mi).
+  function axisLabels(format, ticks) {
+    function at(digits) {
+      var opts = { notation: "compact", maximumFractionDigits: digits };
+      if (format === "pct") opts = { style: "percent", maximumFractionDigits: digits };
+      else if (format === "brl") opts = { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: digits };
+      var nf = new Intl.NumberFormat("pt-BR", opts);
+      return ticks.map(function (t) { return nf.format(t); });
+    }
+    for (var digits = 0; digits < 2; digits++) {
+      if (at(digits).join("|") === at(digits + 1).join("|")) return at(digits);
+    }
+    return at(2);
+  }
+
+  // yAxisPad formats the ticks and measures the left padding they need from
+  // the longest one; drawYAxis then draws the grid and the labels.
+  function yAxisPad(format, max) {
+    var labels = axisLabels(format, [0, max / 4, max / 2, (max * 3) / 4, max]);
+    var longest = labels.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
+    return { labels: labels, padL: Math.max(40, Math.round(longest * 6.2) + 14) };
+  }
+  function drawYAxis(svg, axis, W, padR, padT, plotH) {
+    for (var g = 0; g <= 4; g++) {
+      var gy = padT + plotH - (plotH * g) / 4;
+      svg.appendChild(svgEl("line", { x1: axis.padL, y1: gy, x2: W - padR, y2: gy, stroke: "currentColor", "stroke-opacity": 0.08 }));
+      var lbl = svgEl("text", { x: axis.padL - 8, y: gy + 4, "text-anchor": "end", "font-size": 10, fill: mutedColor() });
+      lbl.textContent = axis.labels[g];
+      svg.appendChild(lbl);
+    }
+  }
+
+  // xLabelStep: show every k-th category label so labels never overlap, and
+  // always the last one (counted back from the end).
+  function xLabelStep(labels, step) {
+    var longest = labels.reduce(function (m, l) { return Math.max(m, String(l).length); }, 0);
+    return Math.max(1, Math.ceil((longest * 6.4 + 8) / Math.max(step, 1)));
+  }
+  function drawXLabel(svg, text, x, y, W, edgeGuard) {
+    var anchor = "middle";
+    var half = String(text).length * 3.2;
+    if (edgeGuard && x - half < 4) anchor = "start";
+    if (edgeGuard && x + half > W - 4) anchor = "end";
+    var tx = svgEl("text", { x: x, y: y, "text-anchor": anchor, "font-size": 11, fill: mutedColor() });
+    tx.textContent = text;
+    svg.appendChild(tx);
+  }
+  // categoryLines fits a bar's category name in its slot: one line, two lines
+  // split at a space, or cut with "…". A bar without its name can't be read, so
+  // categories are never skipped; null when the slot is too narrow for that.
+  function categoryLines(text, slot) {
+    var fit = Math.floor((slot - 6) / 6.4);
+    var s = String(text);
+    if (fit < 4) return null;
+    if (s.length <= fit) return [s];
+    var cut = function (t) { return t.length <= fit ? t : t.slice(0, fit - 1).trimEnd() + "…"; };
+    var best = -1;
+    for (var i = 0; i < s.length; i++) {
+      if (s[i] === " " && (best < 0 || Math.abs(s.length / 2 - i) < Math.abs(s.length / 2 - best))) best = i;
+    }
+    if (best < 0) return [cut(s)];
+    return [cut(s.slice(0, best)), cut(s.slice(best + 1))];
+  }
+  function legend(el, items) {
+    var box = document.createElement("div");
+    box.className = "chart-legend";
+    items.forEach(function (it) {
+      var row = document.createElement("span");
+      var dot = document.createElement("i");
+      dot.style.background = it.color;
+      row.appendChild(dot);
+      row.appendChild(document.createTextNode((it.label || "") + (it.value ? " " : "")));
+      if (it.value) {
+        var v = document.createElement("b");
+        v.textContent = it.value;
+        row.appendChild(v);
+      }
+      box.appendChild(row);
+    });
+    resolve(el).appendChild(box);
+  }
+  var seriesPalette = ["#1baf7a", "#eda100", "#e34948", "#4a3aa7", "#e87ba4", "#0ea5b7"];
+
+  // format accepts a function OR one of the fmt names ("num" | "brl" | "pct").
+  // A page's function may return nothing or throw: the chart prints its
+  // number instead of taking the rest of the page script down with it.
+  function coerceFormat(spec) {
+    if (typeof spec === "function") {
+      return function (v) {
+        try {
+          var out = spec(v);
+          return out == null ? "" : String(out);
+        } catch (e) {
+          return fmt.num(v);
+        }
+      };
+    }
+    if (typeof spec === "string" && fmt[spec]) return fmt[spec];
+    return function (v) { return fmt.num(v); };
+  }
+
+  function accent() {
+    return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2563eb";
+  }
+  function mutedColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim() || "#5b6472";
+  }
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function frame(el, w, h) {
+    var svg = svgEl("svg", { viewBox: "0 0 " + w + " " + h, role: "img" });
+    el = resolve(el);
+    el.innerHTML = "";
+    el.appendChild(svg);
+    return svg;
+  }
+
+  // maxOf guards the axis scale: empty values would give -Infinity (truthy,
+  // so "|| 1" can't catch it) and a non-positive max would flip the chart.
+  // finite reads a chart value as a number, 0 when it is not one (NaN,
+  // Infinity, a stray string), so one bad value cannot blank the axis.
+  function finite(v) {
+    var n = +v;
+    return isFinite(n) ? n : 0;
+  }
+
+  function maxOf(values) {
+    var m = values.length ? Math.max.apply(null, values.map(finite)) : 0;
+    return m > 0 ? m : 1;
+  }
+
+  // labelsFor pads or trims the category names to the n points drawn: pages
+  // pass labels and values of different lengths, and one throw here loses
+  // every section the page renders after the chart.
+  function labelsFor(cfg, n) {
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(cfg.labels && cfg.labels[i] != null ? String(cfg.labels[i]) : "");
+    return out;
+  }
+
+  // niceMax rounds the scale up so the four grid steps land on round values
+  // (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × 10^k) and the tick labels read exactly.
+  function niceMax(max) {
+    var raw = max / 4;
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var res = raw / mag;
+    var steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    var nice = steps.filter(function (s) { return s >= res - 1e-9; })[0];
+    return nice * mag * 4;
+  }
+
+  // bar(el, {labels:[], values:[], color?, format?}) — vertical bar chart.
+  function bar(el, cfg) {
+    var W = 640, H = 280, padB = 30, padT = 12, padR = 12;
+    var max = niceMax(maxOf(cfg.values));
+    var axis = yAxisPad(cfg.format, max);
+    var svg = frame(el, W, H);
+    var n = cfg.values.length;
+    var labels = labelsFor(cfg, n);
+    var plotW = W - axis.padL - padR;
+    var step = plotW / n, bw = Math.min(step * 0.62, 64);
+    var names = labels.map(function (l) { return categoryLines(l, step); });
+    var named = names.every(Boolean);
+    if (named && names.some(function (l) { return l.length > 1; })) padB = 42;
+    var plotH = H - padT - padB;
+    var color = cfg.color || accent();
+    var f = coerceFormat(cfg.format);
+    var every = xLabelStep(labels, step);
+    drawYAxis(svg, axis, W, padR, padT, plotH);
+    cfg.values.forEach(function (v, i) {
+      var bh = Math.max(0, (finite(v) / max) * plotH);
+      var x = axis.padL + i * step + (step - bw) / 2;
+      var y = padT + plotH - bh;
+      var r = svgEl("rect", { x: x, y: y, width: bw, height: bh, rx: 4, fill: (cfg.colors && cfg.colors[i]) || color });
+      var t = svgEl("title", {});
+      t.textContent = labels[i] + ": " + f(v);
+      r.appendChild(t);
+      svg.appendChild(r);
+      if (named) {
+        names[i].forEach(function (text, li) {
+          drawXLabel(svg, text, x + bw / 2, padT + plotH + 18 + li * 13, W, false);
+        });
+      } else if ((n - 1 - i) % every === 0) {
+        drawXLabel(svg, labels[i], x + bw / 2, H - 10, W, false);
+      }
+    });
+  }
+
+  // line(el, {labels:[], values:[] | series:[{label, values, color?}], color?, format?})
+  // — one line, or several series on one scale with a legend under the chart.
+  function line(el, cfg) {
+    var W = 640, H = 280, padB = 30, padT = 12, padR = 16;
+    var series = cfg.series && cfg.series.length
+      ? cfg.series
+      : [{ label: "", values: cfg.values || [], color: cfg.color }];
+    var all = [];
+    series.forEach(function (s) { all = all.concat(s.values || []); });
+    var max = niceMax(maxOf(all));
+    var axis = yAxisPad(cfg.format, max);
+    var svg = frame(el, W, H);
+    var n = series.reduce(function (m, s) { return Math.max(m, (s.values || []).length); }, 0);
+    var labels = labelsFor(cfg, n);
+    var plotW = W - axis.padL - padR, plotH = H - padT - padB;
+    var f = coerceFormat(cfg.format);
+    drawYAxis(svg, axis, W, padR, padT, plotH);
+    var xs = labels.map(function (_, i) { return axis.padL + (n === 1 ? plotW / 2 : (plotW * i) / (n - 1)); });
+    var every = xLabelStep(labels, n > 1 ? plotW / (n - 1) : plotW);
+    labels.forEach(function (label, i) {
+      if ((n - 1 - i) % every === 0) drawXLabel(svg, label, xs[i], H - 10, W, true);
+    });
+    var colors = series.map(function (s, si) {
+      return s.color || (si === 0 ? (cfg.color || accent()) : seriesPalette[(si - 1) % seriesPalette.length]);
+    });
+    series.forEach(function (s, si) {
+      var color = colors[si];
+      var pts = (s.values || []).map(function (v, i) { return [xs[i], padT + plotH - (finite(v) / max) * plotH]; });
+      var d = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+      svg.appendChild(svgEl("path", { d: d, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round" }));
+      pts.forEach(function (p, i) {
+        var c = svgEl("circle", { cx: p[0], cy: p[1], r: 3.5, fill: color });
+        var t = svgEl("title", {});
+        t.textContent = (s.label ? s.label + " · " : "") + labels[i] + ": " + f(s.values[i]);
+        c.appendChild(t);
+        svg.appendChild(c);
+      });
+    });
+    if (series.length > 1) {
+      legend(el, series.map(function (s, si) { return { label: s.label, color: colors[si] }; }));
+    }
+  }
+
+  // donut(el, {labels:[], values:[], colors?, format?, center?, centerLabel?, legend?})
+  // — donut with a short total in the centre (compact, in the declared unit)
+  // and, with legend: true, the labels and shares listed under it.
+  function donut(el, cfg) {
+    var W = 320, H = 280, cx = W / 2, cy = H / 2, R = 92, r = 58;
+    var svg = frame(el, W, H);
+    // At 100% of a wide container the donut outgrows the height pages give
+    // the box and spills over the next section: keep it at its own size.
+    svg.style.maxWidth = W + "px";
+    svg.style.margin = "0 auto";
+    var values = cfg.values.map(finite);
+    var labels = labelsFor(cfg, values.length);
+    var sum = values.reduce(function (a, b) { return a + b; }, 0);
+    var total = sum || 1;
+    var palette = cfg.colors || [accent()].concat(seriesPalette);
+    // The hover keeps the full value; the centre has room for a short one.
+    var full = coerceFormat(cfg.format);
+    var short = typeof cfg.format === "function" ? full : cfg.format === "brl" ? fmt.brlCompact : fmt.compact;
+    var a0 = -Math.PI / 2;
+    values.forEach(function (v, i) {
+      var a1 = a0 + (v / total) * Math.PI * 2;
+      var large = a1 - a0 > Math.PI ? 1 : 0;
+      var p = ["M", cx + R * Math.cos(a0), cy + R * Math.sin(a0),
+        "A", R, R, 0, large, 1, cx + R * Math.cos(a1), cy + R * Math.sin(a1),
+        "L", cx + r * Math.cos(a1), cy + r * Math.sin(a1),
+        "A", r, r, 0, large, 0, cx + r * Math.cos(a0), cy + r * Math.sin(a0), "Z"].join(" ");
+      var path = svgEl("path", { d: p, fill: palette[i % palette.length] });
+      var t = svgEl("title", {});
+      t.textContent = labels[i] + ": " + full(v) + " (" + fmt.pct(v / total) + ")";
+      path.appendChild(t);
+      svg.appendChild(path);
+      a0 = a1;
+    });
+    // A share chart has no total worth printing: without its own centre text
+    // the caption alone takes the middle.
+    var text = cfg.center != null ? String(cfg.center) : (cfg.format === "pct" ? "" : short(sum));
+    if (text) {
+      var size = text.length > 9 ? 14 : text.length > 7 ? 17 : 20;
+      var center = svgEl("text", { x: cx, y: cfg.centerLabel ? cy + 1 : cy + 6, "text-anchor": "middle", "font-size": size, "font-weight": 650, fill: "currentColor" });
+      center.textContent = text;
+      svg.appendChild(center);
+    }
+    if (cfg.centerLabel) {
+      var cap = svgEl("text", { x: cx, y: text ? cy + 19 : cy + 5, "text-anchor": "middle", "font-size": 11, fill: mutedColor() });
+      cap.textContent = cfg.centerLabel;
+      svg.appendChild(cap);
+    }
+    if (cfg.legend) {
+      legend(el, labels.map(function (label, i) {
+        return { label: label, color: palette[i % palette.length], value: fmt.pct(values[i] / total) };
+      }));
+    }
+  }
+
+  // ---- Page building blocks: what dashboards and small systems kept
+  // re-implementing — a searchable sortable table, a KPI row, tabs, toasts,
+  // dialogs, saved state and mock data. Every call is opt-in, so a page that
+  // brings its own versions keeps them.
+
+  function resolve(target) {
+    return typeof target === "string" ? document.querySelector(target) : target;
+  }
+
+  function node(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function isNumberColumn(col) {
+    return col.align === "right" || col.format === "num" || col.format === "brl" || col.format === "pct";
+  }
+
+  function cellText(col, row) {
+    var value = row[col.key];
+    if (value == null) return "";
+    return col.format ? coerceFormat(col.format)(value) : String(value);
+  }
+
+  function compareValues(a, b) {
+    if (typeof a === "number" && typeof b === "number") return a - b;
+    return String(a == null ? "" : a).localeCompare(String(b == null ? "" : b), "pt-BR", { numeric: true });
+  }
+
+  // table(el, {columns, rows, search?, pageSize?, empty?, onRowClick?}) — a
+  // table.shell-table with sortable headers, an optional search box and
+  // pager. A column is {key, label, format?, align?, sortable? (true),
+  // render?(value, row) returning a Node (data set as text); a returned string
+  // is written with innerHTML, so only for fixed markup with no data}. Plain
+  // values are always set as text.
+  // Returns {setRows, rows}.
+  function table(target, cfg) {
+    var root = resolve(target);
+    var cols = cfg.columns || [];
+    var pageSize = cfg.pageSize || 0;
+    var state = { rows: (cfg.rows || []).slice(), query: "", key: null, dir: 1, page: 0 };
+    root.innerHTML = "";
+    if (cfg.search) {
+      var search = node("input", "input skip-table-search");
+      search.type = "search";
+      search.placeholder = typeof cfg.search === "string" ? cfg.search : "Buscar…";
+      search.setAttribute("aria-label", search.placeholder);
+      search.addEventListener("input", function () {
+        state.query = search.value.trim().toLowerCase();
+        state.page = 0;
+        draw();
+      });
+      root.appendChild(search);
+    }
+    var tableEl = node("table", "shell-table");
+    var headRow = node("tr");
+    var heads = cols.map(function (col) {
+      var th = node("th", isNumberColumn(col) ? "num" : "", col.label == null ? col.key : col.label);
+      th.scope = "col";
+      if (col.sortable !== false) {
+        var toggle = function () {
+          state.dir = state.key === col.key ? -state.dir : 1;
+          state.key = col.key;
+          draw();
+        };
+        th.setAttribute("data-sort", col.key);
+        th.tabIndex = 0;
+        th.addEventListener("click", toggle);
+        th.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+        });
+      }
+      headRow.appendChild(th);
+      return th;
+    });
+    var thead = node("thead");
+    var tbody = node("tbody");
+    var wrap = node("div", "skip-table-wrap");
+    var pager = node("div", "skip-pager");
+    thead.appendChild(headRow);
+    tableEl.appendChild(thead);
+    tableEl.appendChild(tbody);
+    wrap.appendChild(tableEl);
+    root.appendChild(wrap);
+    if (pageSize) root.appendChild(pager);
+
+    function visibleRows() {
+      var rows = state.rows;
+      if (state.query) {
+        rows = rows.filter(function (row) {
+          return cols.some(function (col) { return cellText(col, row).toLowerCase().indexOf(state.query) >= 0; });
+        });
+      }
+      if (state.key) {
+        var key = state.key, dir = state.dir;
+        rows = rows.slice().sort(function (a, b) { return dir * compareValues(a[key], b[key]); });
+      }
+      return rows;
+    }
+
+    function drawRow(row) {
+      var tr = node("tr");
+      cols.forEach(function (col) {
+        var td = node("td", isNumberColumn(col) ? "num" : "");
+        if (!col.render) {
+          td.textContent = cellText(col, row);
+        } else {
+          var content = col.render(row[col.key], row);
+          if (content instanceof Node) td.appendChild(content);
+          else td.innerHTML = content == null ? "" : String(content);
+        }
+        tr.appendChild(td);
+      });
+      // The row stays a row (no role) and takes focus, so a keyboard reaches
+      // the same action; keys pressed on a control inside a cell are its own.
+      if (cfg.onRowClick) {
+        tr.style.cursor = "pointer";
+        tr.tabIndex = 0;
+        tr.addEventListener("click", function () { cfg.onRowClick(row); });
+        tr.addEventListener("keydown", function (e) {
+          if (e.target !== tr || (e.key !== "Enter" && e.key !== " ")) return;
+          e.preventDefault();
+          cfg.onRowClick(row);
+        });
+      }
+      return tr;
+    }
+
+    function pagerButton(label, disabled, step) {
+      var button = node("button", "btn", label);
+      button.type = "button";
+      button.setAttribute("data-variant", "outline");
+      button.setAttribute("data-size", "sm");
+      button.disabled = disabled;
+      button.addEventListener("click", function () { state.page += step; draw(); });
+      return button;
+    }
+
+    function draw() {
+      var rows = visibleRows();
+      heads.forEach(function (th, i) {
+        if (cols[i].key === state.key) th.setAttribute("aria-sort", state.dir > 0 ? "ascending" : "descending");
+        else th.removeAttribute("aria-sort");
+      });
+      var pages = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
+      state.page = Math.min(state.page, pages - 1);
+      var shown = pageSize ? rows.slice(state.page * pageSize, (state.page + 1) * pageSize) : rows;
+      tbody.innerHTML = "";
+      if (!shown.length) {
+        var empty = node("td", "skip-table-empty", cfg.empty || "Nenhum registro encontrado.");
+        empty.colSpan = cols.length;
+        tbody.appendChild(node("tr")).appendChild(empty);
+      }
+      shown.forEach(function (row) { tbody.appendChild(drawRow(row)); });
+      if (!pageSize) return;
+      pager.innerHTML = "";
+      var from = rows.length ? state.page * pageSize + 1 : 0;
+      pager.appendChild(node("span", "", from + "–" + Math.min(rows.length, (state.page + 1) * pageSize) + " de " + rows.length));
+      var nav = node("div", "row gap-2");
+      nav.appendChild(pagerButton("Anterior", state.page === 0, -1));
+      nav.appendChild(pagerButton("Próxima", state.page >= pages - 1, 1));
+      pager.appendChild(nav);
+    }
+
+    draw();
+    return {
+      setRows: function (rows) { state.rows = rows.slice(); draw(); },
+      rows: visibleRows
+    };
+  }
+
+  // kpis(el, [{label, value, format?, delta?, hint?}]) — KPI cards in a
+  // responsive grid; delta is a fraction (0.12 renders as ▲ 12%).
+  function kpis(target, items) {
+    var root = resolve(target);
+    root.innerHTML = "";
+    root.classList.add("shell-grid");
+    items.forEach(function (item) {
+      var card = node("div", "panel kpi");
+      card.appendChild(node("span", "kpi-label", item.label));
+      // Large money values go compact ("R$ 27,5 mi"): the full amount does
+      // not fit a KPI card at four per row.
+      var kpiFormat = item.format === "brl" && Math.abs(item.value) >= 1e6 ? fmt.brlCompact : (item.format ? coerceFormat(item.format) : null);
+      card.appendChild(node("span", "kpi-value", kpiFormat ? kpiFormat(item.value) : String(item.value)));
+      if (typeof item.delta === "number") {
+        var up = item.delta >= 0;
+        card.appendChild(node("span", "kpi-delta " + (up ? "up" : "down"), (up ? "▲ " : "▼ ") + fmt.pct(Math.abs(item.delta))));
+      }
+      if (item.hint) card.appendChild(node("span", "kpi-label", item.hint));
+      root.appendChild(card);
+    });
+  }
+
+  // badge(text, variant?) — a .badge node for table cells and lists;
+  // variant is "secondary" | "outline" | "destructive" (default: primary).
+  function badge(text, variant) {
+    var el = node("span", "badge", text);
+    if (variant) el.setAttribute("data-variant", variant);
+    return el;
+  }
+
+  // tabs(el) — wires one .tabs block: [role=tab] buttons inside
+  // [role=tablist], each with aria-controls naming its [role=tabpanel].
+  function tabs(target) {
+    var root = resolve(target);
+    var buttons = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    function select(chosen) {
+      buttons.forEach(function (b) {
+        var on = b === chosen;
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        b.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(b.getAttribute("aria-controls"));
+        if (panel) panel.hidden = !on;
+      });
+    }
+    buttons.forEach(function (b, i) {
+      b.addEventListener("click", function () { select(b); });
+      b.addEventListener("keydown", function (e) {
+        var step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        var next = buttons[(i + step + buttons.length) % buttons.length];
+        next.focus();
+        select(next);
+      });
+    });
+    select(buttons.filter(function (b) { return b.getAttribute("aria-selected") === "true"; })[0] || buttons[0]);
+  }
+
+  // toast(message, {type?: "success" | "error", title?, duration?}) — a
+  // .toast in a shared .toaster at the bottom of the page.
+  function toast(message, opts) {
+    opts = opts || {};
+    var toaster = document.querySelector(".toaster") || document.body.appendChild(node("div", "toaster"));
+    var item = node("div", "toast");
+    item.setAttribute("role", opts.type === "error" ? "alert" : "status");
+    item.setAttribute("aria-hidden", "true");
+    if (opts.type) item.setAttribute("data-type", opts.type);
+    var content = node("div", "toast-content");
+    var section = node("section");
+    if (opts.title) section.appendChild(node("h2", "", opts.title));
+    section.appendChild(node("p", "", message));
+    content.appendChild(section);
+    item.appendChild(content);
+    toaster.appendChild(item);
+    requestAnimationFrame(function () { item.setAttribute("aria-hidden", "false"); });
+    setTimeout(function () {
+      item.setAttribute("aria-hidden", "true");
+      setTimeout(function () { item.remove(); }, 400);
+    }, opts.duration || 3000);
+  }
+
+  // Dialogs are native <dialog class="dialog">: a [data-dialog-open="id"]
+  // anywhere opens one, a [data-dialog-close] inside closes it, and a click on
+  // its backdrop closes it too. Plain dialog.showModal()/close() still work.
+  document.addEventListener("click", function (e) {
+    var target = e.target;
+    if (!(target instanceof Element)) return;
+    var opener = target.closest("[data-dialog-open]");
+    if (opener) {
+      var dialog = document.getElementById(opener.getAttribute("data-dialog-open"));
+      if (dialog && dialog.showModal && !dialog.open) dialog.showModal();
+      return;
+    }
+    var closer = target.closest("[data-dialog-close]");
+    if (closer && closer.closest("dialog")) {
+      closer.closest("dialog").close();
+      return;
+    }
+    if (target.tagName === "DIALOG" && target.classList.contains("dialog") && target.open) target.close();
+  });
+
+  // store(key, fallback) — JSON state in localStorage that never throws (a
+  // private window or a full quota falls back to memory): {get, set, update}.
+  function store(key, fallback) {
+    var memory;
+    // Set while the last write did not reach localStorage: what is stored
+    // there is older than memory until a write goes through again.
+    var unsaved = false;
+    var initial = function () { return fallback === undefined ? undefined : JSON.parse(JSON.stringify(fallback)); };
+    function get() {
+      if (!unsaved) {
+        try {
+          var raw = localStorage.getItem(key);
+          if (raw != null) return JSON.parse(raw);
+        } catch (e) { /* storage unavailable: memory below */ }
+      }
+      return memory !== undefined ? memory : initial();
+    }
+    function set(value) {
+      memory = value;
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        unsaved = false;
+      } catch (e) {
+        unsaved = true;
+      }
+      return value;
+    }
+    return { get: get, set: set, update: function (fn) { return set(fn(get())); } };
+  }
+
+  // mock — seeded random data, so a page asks for 90 days of numbers in one
+  // line instead of writing them out; the same seed gives the same data.
+  var FIRST = ["Ana", "Bruno", "Carla", "Diego", "Eduarda", "Felipe", "Gabriela", "Henrique", "Isabela", "João",
+    "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Vanessa", "Lucas"];
+  var LAST = ["Silva", "Santos", "Oliveira", "Souza", "Pereira", "Costa", "Rodrigues", "Almeida", "Nascimento", "Lima",
+    "Araújo", "Fernandes", "Carvalho", "Gomes", "Martins", "Rocha", "Ribeiro", "Barbosa"];
+  var INITIALS = "ABCDEFGHIJLMNOPRSTV".split("");
+  var CITIES = ["São Paulo, SP", "Rio de Janeiro, RJ", "Belo Horizonte, MG", "Curitiba, PR", "Porto Alegre, RS",
+    "Salvador, BA", "Recife, PE", "Fortaleza, CE", "Brasília, DF", "Goiânia, GO", "Campinas, SP", "Florianópolis, SC",
+    "Manaus, AM", "Belém, PA", "Vitória, ES", "Natal, RN"];
+
+  function createMock(seed) {
+    var state = seed >>> 0;
+    var names = 0;
+    function random() {
+      state = (state + 0x6d2b79f5) >>> 0;
+      var t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function int(min, max) { return min + Math.floor(random() * (max - min + 1)); }
+    function pick(list) { return list[Math.floor(random() * list.length)]; }
+    var mock = {
+      seed: function (value) { state = value >>> 0; names = 0; return mock; },
+      random: random,
+      int: int,
+      float: function (min, max, decimals) {
+        var factor = Math.pow(10, decimals == null ? 2 : decimals);
+        return Math.round((min + random() * (max - min)) * factor) / factor;
+      },
+      pick: pick,
+      chance: function (p) { return random() < p; },
+      // There are 360 first/last pairs. A page that draws until the name is
+      // new (do { … } while (used.has(name))) froze the tab past them, so
+      // later draws widen the space: a second surname after 200 (6,480), a
+      // middle initial after 4,000.
+      name: function () {
+        names++;
+        var middle = names > 4000 ? pick(INITIALS) + ". " : "";
+        return pick(FIRST) + " " + middle + (names > 200 ? pick(LAST) + " " : "") + pick(LAST);
+      },
+      city: function () { return pick(CITIES); },
+      // series(n, {start, trend, noise, min, decimals}) — a walk: each value
+      // moves by trend (fraction per step) plus up to ±noise of itself.
+      series: function (n, opts) {
+        opts = opts || {};
+        var value = opts.start == null ? 100 : opts.start;
+        var factor = Math.pow(10, opts.decimals || 0);
+        var out = [];
+        for (var i = 0; i < n; i++) {
+          out.push(Math.max(opts.min == null ? 0 : opts.min, Math.round(value * factor) / factor));
+          value = value * (1 + (opts.trend || 0)) * (1 + (random() * 2 - 1) * (opts.noise == null ? 0.08 : opts.noise));
+        }
+        return out;
+      },
+      // dates(n, {end?, step?: "day" | "week" | "month"}) — ISO dates
+      // (YYYY-MM-DD), oldest first, ending at end (default: today).
+      dates: function (n, opts) {
+        opts = opts || {};
+        var end = opts.end ? new Date(opts.end) : new Date();
+        var out = [];
+        for (var i = n - 1; i >= 0; i--) {
+          var d = new Date(end.getTime());
+          if (opts.step === "month") d.setMonth(d.getMonth() - i);
+          else d.setDate(d.getDate() - i * (opts.step === "week" ? 7 : 1));
+          out.push(d.toISOString().slice(0, 10));
+        }
+        return out;
+      },
+      // rows(n, spec) — n objects; each spec value is a function(i), a list
+      // to pick from, or a constant.
+      rows: function (n, spec) {
+        var out = [];
+        for (var i = 0; i < n; i++) {
+          var row = {};
+          for (var key in spec) {
+            var value = spec[key];
+            row[key] = typeof value === "function" ? value(i) : Array.isArray(value) ? pick(value) : value;
+          }
+          out.push(row);
+        }
+        return out;
+      }
+    };
+    return mock;
+  }
+
+  window.skipShell = { fmt: fmt };
+  window.skipChart = { bar: bar, line: line, donut: donut };
+  window.skipUI = { table: table, kpis: kpis, badge: badge, tabs: tabs, toast: toast };
+  window.skipStore = store;
+  window.skipMock = createMock(20261022);
+})();
+
+</script>
+<style>
+:root {
+--accent: #0f766e;
+--accent-text: #0b5e57;
+--accent-contrast: #ffffff;
+font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+body { background: var(--bg); color: var(--text); min-height: 100vh; }
+.app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.sidebar {
+background: var(--surface);
+border-right: 1px solid var(--border);
+padding: 20px 14px;
+position: sticky;
+top: 0;
+height: 100vh;
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
+.brand-mark {
+width: 36px; height: 36px; border-radius: var(--radius);
+background: var(--accent); color: var(--accent-contrast);
+display: grid; place-items: center; font-weight: 700;
+}
+.nav-btn {
+display: flex; align-items: center; gap: 10px;
+padding: 10px 12px; border-radius: var(--radius);
+border: 0; background: transparent; color: var(--text);
+font: inherit; font-size: 0.92rem; cursor: pointer; text-align: left; width: 100%;
+transition: background 0.15s ease;
+}
+.nav-btn:hover { background: rgba(127,127,127,0.12); }
+.nav-btn[aria-current="page"] { background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
+.nav-btn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+outline: 3px solid var(--accent-text); outline-offset: 2px;
+}
+.main { padding: 24px; min-width: 0; }
+.view { display: none; }
+.view.active { display: block; }
+.topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.mobile-nav { display: none; }
+.card-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.split { display: grid; gap: 16px; grid-template-columns: 1.4fr 1fr; }
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.muted-note { color: var(--text-muted); font-size: 0.85rem; }
+.hero-card {
+background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface));
+border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+}
+.hero-value { font-size: 2rem; font-weight: 700; color: var(--accent-text); }
+.uplabel { text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 600; }
+.bar-row { display: grid; grid-template-columns: 120px 1fr 110px; gap: 10px; align-items: center; font-size: 0.875rem; margin-bottom: 8px; }
+.bar-track { height: 10px; background: rgba(127,127,127,0.18); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s ease; }
+.card-visual {
+border-radius: var(--radius); padding: 16px; color: #fff; min-height: 130px;
+background: linear-gradient(135deg, #134e4a, #0f766e); display: flex; flex-direction: column; justify-content: space-between;
+}
+.card-visual.alt { background: linear-gradient(135deg, #1e293b, #334155); }
+.progress-limit { height: 8px; background: rgba(255,255,255,0.25); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.progress-limit > div { height: 100%; background: #fff; }
+.empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.filters .field { min-width: 160px; }
+.warn-banner { border: 1px solid #f59e0b; background: rgba(245,158,11,0.12); border-radius: var(--radius); padding: 12px 14px; font-size: 0.875rem; }
+.inst-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.inst-btn { text-align: left; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.inst-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.tx-row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.chart-wrap { min-height: 220px; }
+@media (max-width: 900px) {
+.app { grid-template-columns: 1fr; }
+.sidebar { display: none; }
+.mobile-nav {
+display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+background: var(--surface); border-top: 1px solid var(--border); justify-content: space-around; padding: 6px 4px;
+}
+.mobile-nav button {
+flex: 1; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 0.72rem; padding: 6px 2px; cursor: pointer; border-radius: var(--radius);
+}
+.mobile-nav button[aria-current="page"] { color: var(--accent-text); font-weight: 700; background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.main { padding: 16px 14px 96px; }
+.split { grid-template-columns: 1fr; }
+.bar-row { grid-template-columns: 90px 1fr 90px; }
+}
+@media print {
+.sidebar, .mobile-nav, .no-print, button { display: none !important; }
+.main { padding: 0; }
+body { background: #fff; color: #000; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" aria-label="Navegação principal">
+<div class="brand">
+<div class="brand-mark" aria-hidden="true">R$</div>
+<div>
+<div class="font-bold">Controle de Gastos</div>
+<div class="text-xs muted">Protótipo local</div>
+</div>
+</div>
+<button class="nav-btn" data-view="dashboard" aria-current="page">Dashboard</button>
+<button class="nav-btn" data-view="gastos">Gastos</button>
+<button class="nav-btn" data-view="cartoes">Cartões</button>
+<button class="nav-btn" data-view="bancos">Conexão bancária</button>
+<button class="nav-btn" data-view="dados">Dados e exportação</button>
+<div class="grow"></div>
+<div class="text-xs muted" style="padding: 8px;">Dados armazenados apenas neste navegador.</div>
+</aside>
+
+<nav class="mobile-nav" aria-label="Navegação móvel">
+<button data-view="dashboard" aria-current="page">Início</button>
+<button data-view="gastos">Gastos</button>
+<button data-view="cartoes">Cartões</button>
+<button data-view="bancos">Banco</button>
+<button data-view="dados">Dados</button>
+</nav>
+
+<main class="main">
+<!-- DASHBOARD -->
+<section class="view active" id="view-dashboard" aria-labelledby="t-dash">
+<header class="topbar">
+<div>
+<span class="badge" data-variant="secondary">Visão do mês</span>
+<h1 id="t-dash" class="text-2xl font-bold mt-2 mb-1">Painel financeiro</h1>
+<p class="muted text-sm m-0">Resumo das despesas registradas no mês selecionado.</p>
+</div>
+<div class="row gap-2 no-print">
+<button class="btn" data-variant="outline" id="btn-print">Imprimir / PDF</button>
+<button class="btn" data-action="new-expense">Novo gasto</button>
+</div>
+</header>
+
+<div class="filters panel p-4 mb-4">
+<div class="field">
+<label for="filter-month">Mês</label>
+<input class="input" type="month" id="filter-month">
+<span class="muted-note">Escolha o mês de referência.</span>
+</div>
+<div class="field">
+<label for="filter-cat">Categoria</label>
+<select class="input" id="filter-cat"></select>
+<span class="muted-note">Filtra gráficos e lista.</span>
+</div>
+<div class="field grow">
+<label for="filter-search">Buscar descrição</label>
+<input class="input" type="search" id="filter-search" placeholder="Ex.: mercado, farmácia">
+<span class="muted-note">Busca parcial, sem diferenciar maiúsculas.</span>
+</div>
+</div>
+
+<div id="kpis" class="mb-4"></div>
+
+<div class="split mb-4">
+<div class="panel p-4">
+<div class="panel-head">
+<div>
+<h2 class="text-lg font-bold m-0">Gastos por categoria</h2>
+<p class="muted text-xs m-0 mt-1">Distribuição do valor no período filtrado.</p>
+</div>
+<span class="badge" data-variant="outline" id="badge-cat-count">0 categorias</span>
+</div>
+<div class="chart-wrap" id="chart-cat"></div>
+</div>
+<div class="panel p-4">
+<div class="panel-head">
+<div>
+<h2 class="text-lg font-bold m-0">Formas de pagamento</h2>
+<p class="muted text-xs m-0 mt-1">Como o valor foi pago no período.</p>
+</div>
+</div>
+<div id="chart-pay"></div>
+</div>
+</div>
+
+<div class="panel p-4">
+<div class="panel-head">
+<div>
+<h2 class="text-lg font-bold m-0">Transações recentes</h2>
+<p class="muted text-xs m-0 mt-1">As cinco últimas despesas do período filtrado.</p>
+</div>
+<button class="btn" data-variant="ghost" data-size="sm" data-go="gastos">Ver todas</button>
+</div>
+<div id="recent-list"></div>
+</div>
+</section>
+
+<!-- GASTOS -->
+<section class="view" id="view-gastos" aria-labelledby="t-gastos">
+<header class="topbar">
+<div>
+<span class="badge" data-variant="secondary">Lançamentos</span>
+<h1 id="t-gastos" class="text-2xl font-bold mt-2 mb-1">Gastos</h1>
+<p class="muted text-sm m-0">Cadastre, edite e exclua despesas. Filtros do painel também se aplicam aqui.</p>
+</div>
+<div class="row gap-2 no-print">
+<button class="btn" data-variant="outline" id="btn-export-csv">Exportar CSV</button>
+<button class="btn" data-action="new-expense">Novo gasto</button>
+</div>
+</header>
+<div class="panel p-4">
+<div id="expense-table"></div>
+</div>
+</section>
+
+<!-- CARTÕES -->
+<section class="view" id="view-cartoes" aria-labelledby="t-cards">
+<header class="topbar">
+<div>
+<span class="badge" data-variant="secondary">Crédito</span>
+<h1 id="t-cards" class="text-2xl font-bold mt-2 mb-1">Cartões de crédito</h1>
+<p class="muted text-sm m-0">Limites e gastos do mês. Apenas valores que você informou.</p>
+</div>
+<button class="btn" data-action="new-card">Novo cartão</button>
+</header>
+<div id="cards-grid" class="card-grid mb-4"></div>
+<div class="panel p-4">
+<div class="panel-head">
+<div>
+<h2 class="text-lg font-bold m-0">Compras no crédito do mês</h2>
+<p class="muted text-xs m-0 mt-1">Lançamentos com forma de pagamento crédito no mês filtrado.</p>
+</div>
+</div>
+<div id="card-tx-table"></div>
+</div>
+</section>
+
+<!-- BANCOS -->
+<section class="view" id="view-bancos" aria-labelledby="t-banks">
+<header class="topbar">
+<div>
+<span class="badge" data-variant="destructive">Simulação</span>
+<h1 id="t-banks" class="text-2xl font-bold mt-2 mb-1">Conexão bancária</h1>
+<p class="muted text-sm m-0">Fluxo demonstrativo. Nenhum banco real é acessado.</p>
+</div>
+<button class="btn" data-action="connect-bank">Conectar banco</button>
+</header>
+<div class="warn-banner mb-4">
+<strong>Demonstração apenas.</strong> Esta tela simula o fluxo de conexão. Não há autenticação real, nenhuma credencial é solicitada e nenhum dado bancário é lido. Uma integração real com a Pluggy exigirá um backend seguro que emita o Connect Token, mantendo as credenciais secretas (client secret e chaves) fora do navegador.
+</div>
+<div class="panel p-4">
+<h2 class="text-lg font-bold m-0">Status da conexão</h2>
+<p class="muted text-xs mt-1 mb-3">Atualizado somente pela simulação deste protótipo.</p>
+<div class="row gap-2"><span class="badge" data-variant="outline" id="bank-status">Nenhum banco conectado</span></div>
+</div>
+</section>
+
+<!-- DADOS -->
+<section class="view" id="view-dados" aria-labelledby="t-data">
+<header class="topbar">
+<div>
+<span class="badge" data-variant="secondary">Privacidade</span>
+<h1 id="t-data" class="text-2xl font-bold mt-2 mb-1">Dados e exportação</h1>
+<p class="muted text-sm m-0">Seus dados ficam guardados neste aparelho e navegador.</p>
+</div>
+</header>
+<div class="card-grid">
+<div class="panel p-4">
+<h2 class="text-lg font-bold m-0">Armazenamento local</h2>
+<p class="muted text-xs mt-1 mb-3">Os dados não são sincronizados nem enviados a nenhum servidor. Limpar o navegador pode apagá-los.</p>
+<div class="row gap-2">
+<span class="badge" data-variant="outline" id="count-expenses">0 gastos</span>
+<span class="badge" data-variant="outline" id="count-cards">0 cartões</span>
+</div>
+</div>
+<div class="panel p-4">
+<h2 class="text-lg font-bold m-0">Exportar lançamentos</h2>
+<p class="muted text-xs mt-1 mb-3">Gera um arquivo CSS separado por ponto e vírgula, gerado no navegador.</p>
+<button class="btn" data-variant="secondary" id="btn-export-csv-2">Baixar CSV</button>
+</div>
+<div class="panel p-4">
+<h2 class="text-lg font-bold m-0">Apagar todos os dados</h2>
+<p class="muted text-xs mt-1 mb-3">Remove gastos e cartões deste navegador. Esta ação não pode ser desfeita.</p>
+<button class="btn" data-variant="destructive" data-action="wipe">Apagar dados locais</button>
+</div>
+</div>
+</section>
+
+<footer class="shell-footer mt-6 text-xs muted">
+Controle de Gastos • Protótipo local • Dados neste navegador, sem sincronização.
+</footer>
+</main>
+</div>
+
+<!-- Expense dialog -->
+<dialog class="dialog" id="dlg-expense">
+<div>
+<header>
+<h2 id="dlg-expense-title">Novo gasto</h2>
+<p class="muted text-sm">Preencha os dados da despesa. Campos com * são obrigatórios.</p>
+</header>
+<form id="form-expense" novalidate>
+<section class="stack gap-3">
+<input type="hidden" id="exp-id">
+<div class="field">
+<label for="exp-desc">Descrição *</label>
+<input class="input" id="exp-desc" maxlength="80" placeholder="Ex.: Supermercado Bairro">
+<span class="muted text-xs">Até 80 caracteres.</span>
+<span class="text-xs" style="color:#b91c1c" id="err-desc" hidden>Informe uma descrição.</span>
+</div>
+<div class="cols-2 gap-3">
+<div class="field">
+<label for="exp-value">Valor (R$) *</label>
+<input class="input" id="exp-value" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00">
+<span class="muted text-xs">Use valor maior que zero.</span>
+<span class="text-xs" style="color:#b91c1c" id="err-value" hidden>Valor deve ser positivo.</span>
+</div>
+<div class="field">
+<label for="exp-date">Data *</label>
+<input class="input" id="exp-date" type="date">
+<span class="text-xs" style="color:#b91c1c" id="err-date" hidden>Informe uma data válida.</span>
+</div>
+</div>
+<div class="cols-2 gap-3">
+<div class="field">
+<label for="exp-cat">Categoria</label>
+<select class="input" id="exp-cat"></select>
+</div>
+<div class="field">
+<label for="exp-pay">Forma de pagamento</label>
+<select class="input" id="exp-pay">
+<option value="debito">Débito</option>
+<option value="credito">Crédito</option>
+<option value="dinheiro">Dinheiro</option>
+<option value="transferencia">Transferência</option>
+<option value="outro">Outro</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label for="exp-card">Cartão (opcional)</label>
+<select class="input" id="exp-card"></select>
+<span class="muted text-xs">Vincule a um cartão cadastrado, se houver.</span>
+</div>
+<div class="field">
+<label for="exp-note">Observação (opcional)</label>
+<textarea class="input" id="exp-note" rows="2" maxlength="200" placeholder="Algum detalhe útil"></textarea>
+</div>
+</section>
+<footer class="row justify-end gap-2 mt-4">
+<button type="button" class="btn" data-variant="outline" data-dialog-close>Cancelar</button>
+<button type="submit" class="btn">Salvar gasto</button>
+</footer>
+</form>
+</div>
+</dialog>
+
+<!-- Card dialog -->
+<dialog class="dialog" id="dlg-card">
+<div>
+<header>
+<h2 id="dlg-card-title">Novo cartão</h2>
+<p class="muted text-sm">Informe os dados do cartão. Somente o que você preencher será usado.</p>
+</header>
+<form id="form-card" novalidate>
+<section class="stack gap-3">
+<input type="hidden" id="card-id">
+<div class="field">
+<label for="card-nick">Apelido *</label>
+<input class="input" id="card-nick" maxlength="40" placeholder="Ex.: Cartão principal">
+<span class="text-xs" style="color:#b91c1c" id="err-card-nick" hidden>Informe um apelido.</span>
+</div>
+<div class="field">
+<label for="card-brand">Bandeira (opcional)</label>
+<input class="input" id="card-brand" maxlength="20" placeholder="Ex.: Mastercard">
+</div>
+<div class="field">
+<label for="card-limit">Limite total (R$) *</label>
+<input class="input" id="card-limit" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00">
+<span class="text-xs" style="color:#b91c1c" id="err-card-limit" hidden>Limite deve ser positivo.</span>
+</div>
+<div class="cols-2 gap-3">
+<div class="field">
+<label for="card-close">Dia de fechamento *</label>
+<input class="input" id="card-close" type="number" min="1" max="31" inputmode="numeric" placeholder="1 a 31">
+</div>
+<div class="field">
+<label for="card-due">Dia de vencimento *</label>
+<input class="input" id="card-due" type="number" min="1" max="31" inputmode="numeric" placeholder="1 a 31">
+</div>
+</div>
+<span class="text-xs" style="color:#b91c1c" id="err-card-days" hidden>Informe dias entre 1 e 31.</span>
+</section>
+<footer class="row justify-end gap-2 mt-4">
+<button type="button" class="btn" data-variant="outline" data-dialog-close>Cancelar</button>
+<button type="submit" class="btn">Salvar cartão</button>
+</footer>
+</form>
+</div>
+</dialog>
+
+<!-- Bank simulation dialog -->
+<dialog class="dialog" id="dlg-bank">
+<div>
+<header>
+<h2>Simulação de conexão bancária</h2>
+<p class="muted text-sm">Esta é uma demonstração. Nenhum banco real será acessado.</p>
+</header>
+<section class="stack gap-3" id="bank-step-1">
+<p class="text-sm">Escolha uma instituição fictícia para simular:</p>
+<div class="inst-grid" id="inst-list" role="group" aria-label="Instituições fictícias"></div>
+</section>
+<section class="stack gap-3" id="bank-step-2" hidden>
+<div class="panel p-3" id="bank-result"></div>
+</section>
+<footer class="row justify-end gap-2 mt-4">
+<button type="button" class="btn" data-variant="outline" data-dialog-close>Fechar</button>
+<button type="button" class="btn" id="btn-bank-simulate" disabled>Simular conexão</button>
+</footer>
+</div>
+</dialog>
+
+<!-- Delete confirm dialog -->
+<dialog class="dialog" id="dlg-confirm">
+<div>
+<header>
+<h2 id="confirm-title">Confirmar exclusão</h2>
+<p class="muted text-sm" id="confirm-text">Esta ação não pode ser desfeita.</p>
+</header>
+<footer class="row justify-end gap-2 mt-4">
+<button type="button" class="btn" data-variant="outline" data-dialog-close>Cancelar</button>
+<button type="button" class="btn" data-variant="destructive" id="confirm-ok">Confirmar</button>
+</footer>
+</div>
+</dialog>
+
+<script>
+(function () {
+const CATEGORIES = ['Alimentação', 'Moradia', 'Transporte', 'Saúde', 'Lazer', 'Educação', 'Compras', 'Outros'];
+const PAY_LABELS = { debito: 'Débito', credito: 'Crédito', dinheiro: 'Dinheiro', transferencia: 'Transferência', outro: 'Outro' };
+const BANKS = ['Banco Exemplo Alfa', 'Banco Fictício Beta', 'Cooperativa Demo Gama', 'Instituição Teste Delta'];
+
+const expStore = window.skipStore('controle-gastos-expenses', []);
+const cardStore = window.skipStore('controle-gastos-cards', []);
+
+let expenses = expStore.get() || [];
+let cards = cardStore.get() || [];
+let selectedBank = null;
+let pendingDelete = null;
+let expenseTable = null;
+let cardTxTable = null;
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const fmt = (v) => window.skipShell.fmt.brl(v);
+
+function el(tag, cls, ...kids) {
+const n = document.createElement(tag);
+if (cls) n.className = cls;
+n.append(...kids);
+return n;
+}
+function uid() { return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function todayISO() {
+const d = new Date();
+return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function monthOf(iso) { return (iso || '').slice(0, 7); }
+function formatDate(iso) {
+if (!iso) return '';
+const [y, m, d] = iso.split('-');
+return d + '/' + m + '/' + y;
+}
+function monthLabel(ym) {
+if (!ym) return '';
+const [y, m] = ym.split('-').map(Number);
+const names = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+return names[m - 1] + ' de ' + y;
+}
+function saveExpenses() { expStore.set(expenses); }
+function saveCards() { cardStore.set(cards); }
+function cardName(id) {
+const c = cards.find((x) => x.id === id);
+return c ? c.nickname : '';
+}
+
+function filters() {
+return {
+month: $('#filter-month').value,
+cat: $('#filter-cat').value,
+search: $('#filter-search').value.trim().toLowerCase()
+};
+}
+function filteredExpenses() {
+const f = filters();
+return expenses.filter((e) => {
+if (f.month && monthOf(e.date) !== f.month) return false;
+if (f.cat && f.cat !== 'all' && e.category !== f.cat) return false;
+if (f.search && !e.description.toLowerCase().includes(f.search)) return false;
+return true;
+});
+}
+function monthExpenses() {
+const m = $('#filter-month').value;
+return expenses.filter((e) => monthOf(e.date) === m);
+}
+
+function populateSelects() {
+const catSel = $('#filter-cat');
+const prev = catSel.value || 'all';
+catSel.replaceChildren(new Option('Todas as categorias', 'all'), ...CATEGORIES.map((c) => new Option(c, c)));
+catSel.value = prev;
+
+const expCat = $('#exp-cat');
+expCat.replaceChildren(...CATEGORIES.map((c) => new Option(c, c)));
+
+const cardSel = $('#exp-card');
+cardSel.replaceChildren(new Option('Nenhum', ''), ...cards.map((c) => new Option(c.nickname, c.id)));
+}
+
+function renderKpis() {
+const list = monthExpenses();
+const total = list.reduce((s, e) => s + e.value, 0);
+const cardTotal = list.filter((e) => e.payment === 'credito' && e.cardId).reduce((s, e) => s + e.value, 0);
+const count = list.length;
+const top = {};
+list.forEach((e) => { top[e.category] = (top[e.category] || 0) + e.value; });
+const topCat = Object.entries(top).sort((a, b) => b[1] - a[1])[0];
+const hasData = count > 0;
+
+const kpis = [
+{ label: 'Despesas do mês', value: total, format: 'brl', hint: hasData ? count + ' lançamento(s)' : 'Nenhum lançamento ainda' },
+{ label: 'Gasto no cartão', value: cardTotal, format: 'brl', hint: 'Compras com cartão cadastrado' },
+{ label: 'Lançamentos', value: count, format: 'num', hint: 'No mês selecionado' },
+{ label: 'Maior categoria', value: topCat ? topCat[1] : 0, format: 'brl', hint: topCat ? topCat[0] : 'Sem categoria dominante' }
+];
+window.skipUI.kpis($('#kpis'), kpis);
+$('#badge-cat-count').textContent = Object.keys(top).length + ' categorias';
+}
+
+function renderCategoryChart() {
+const f = filteredExpenses();
+const box = $('#chart-cat');
+box.replaceChildren();
+if (!f.length) {
+box.append(el('div', 'empty-state', 'Sem dados ainda. Adicione um gasto para ver a distribuição por categoria.'));
+return;
+}
+const map = {};
+f.forEach((e) => { map[e.category] = (map[e.category] || 0) + e.value; });
+const labels = Object.keys(map);
+const values = labels.map((k) => Math.round(map[k] * 100) / 100);
+const holder = el('div', 'chart-box');
+box.append(holder);
+window.skipChart.donut(holder, { labels, values, format: 'brl', legend: true, centerLabel: 'total no período' });
+}
+
+function renderPayChart() {
+const box = $('#chart-pay');
+box.replaceChildren();
+const f = filteredExpenses();
+if (!f.length) {
+box.append(el('div', 'empty-state', 'Nenhuma forma de pagamento registrada ainda.'));
+return;
+}
+const map = {};
+f.forEach((e) => { map[e.payment] = (map[e.payment] || 0) + e.value; });
+const total = Object.values(map).reduce((a, b) => a + b, 0);
+Object.keys(PAY_LABELS).forEach((k) => {
+const v = map[k] || 0;
+const pct = total ? v / total : 0;
+box.append(el('div', 'bar-row',
+el('span', '', PAY_LABELS[k]),
+el('div', 'bar-track', (() => { const b = el('div', 'bar-fill'); b.style.width = (pct * 100).toFixed(1) + '%'; return b; })()),
+el('span', 'text-right mono', fmt(v))
+));
+});
+}
+
+function renderRecent() {
+const box = $('#recent-list');
+box.replaceChildren();
+const list = filteredExpenses().slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+if (!list.length) {
+box.append(el('div', 'empty-state', 'Você ainda não tem transações neste filtro. Clique em "Novo gasto" para começar.'));
+return;
+}
+list.forEach((e) => {
+box.append(el('div', 'row between', el('div', '',
+el('div', 'font-medium text-sm', e.description),
+el('div', 'muted text-xs', formatDate(e.date) + ' • ' + e.category + ' • ' + PAY_LABELS[e.payment])
+), el('span', 'mono font-semibold', fmt(e.value))));
+});
+}
+
+function renderExpenseTable() {
+const rows = filteredExpenses().slice().sort((a, b) => b.date.localeCompare(a.date)).map((e) => ({
+id: e.id,
+description: e.description,
+date: e.date,
+category: e.category,
+payment: PAY_LABELS[e.payment],
+card: cardName(e.cardId) || '—',
+value: e.value
+}));
+const columns = [
+{ key: 'description', label: 'Descrição', sortable: true },
+{ key: 'date', label: 'Data', sortable: true, render: (v) => formatDate(v) },
+{ key: 'category', label: 'Categoria', sortable: true },
+{ key: 'payment', label: 'Pagamento' },
+{ key: 'card', label: 'Cartão' },
+{ key: 'value', label: 'Valor', align: 'right', sortable: true, render: (v) => el('span', 'mono', fmt(v)) },
+{ key: 'id', label: 'Ações', align: 'right', render: (id) => {
+const wrap = el('div', 'tx-row-actions');
+const ed = el('button', 'btn', 'Editar'); ed.type = 'button';
+ed.dataset.variant = 'outline'; ed.dataset.size = 'sm';
+ed.addEventListener('click', () => openExpense(id));
+const del = el('button', 'btn', 'Excluir'); del.type = 'button';
+del.dataset.variant = 'destructive'; del.dataset.size = 'sm';
+del.addEventListener('click', () => askDelete('expense', id));
+wrap.append(ed, del);
+return wrap;
+} }
+];
+if (!expenseTable) {
+expenseTable = window.skipUI.table('#expense-table', { columns, rows, search: 'Buscar na tabela…', pageSize: 10, empty: 'Nenhum gasto encontrado. Use "Novo gasto" para cadastrar.' });
+} else {
+expenseTable.setRows(rows);
+}
+}
+
+function renderCards() {
+const grid = $('#cards-grid');
+grid.replaceChildren();
+if (!cards.length) {
+grid.append(el('div', 'panel p-4 empty-state', 'Nenhum cartão cadastrado. Cadastre um cartão para acompanhar o limite disponível.'));
+} else {
+const list = monthExpenses();
+cards.forEach((c) => {
+const spent = list.filter((e) => e.cardId === c.id).reduce((s, e) => s + e.value, 0);
+const avail = Math.max(0, c.limit - spent);
+const pct = c.limit ? Math.min(100, (spent / c.limit) * 100) : 0;
+const visual = el('div', 'card-visual' + (cards.indexOf(c) % 2 ? ' alt' : ''),
+el('div', 'row between', el('span', 'font-bold', c.nickname), el('span', 'text-xs', c.brand || 'Cartão')),
+el('div', '',
+el('div', 'uplabel', 'Gasto no mês'),
+el('div', 'text-lg font-bold', fmt(spent)),
+el('div', 'progress-limit', (() => { const b = el('div'); b.style.width = pct.toFixed(1) + '%'; return b; })()),
+el('div', 'text-xs', 'Disponível: ' + fmt(avail) + ' de ' + fmt(c.limit))
+)
+);
+const ed = el('button', 'btn', 'Editar'); ed.type = 'button';
+ed.dataset.variant = 'secondary'; ed.dataset.size = 'sm';
+ed.addEventListener('click', () => openCard(c.id));
+const del = el('button', 'btn', 'Excluir'); del.type = 'button';
+del.dataset.variant = 'destructive'; del.dataset.size = 'sm';
+del.addEventListener('click', () => askDelete('card', c.id));
+grid.append(el('div', 'panel p-4 stack gap-3', visual,
+el('div', 'muted text-xs', 'Fecha dia ' + c.closeDay + ' • vence dia ' + c.dueDay),
+el('div', 'row gap-2', ed, del)));
+});
+}
+renderCardTxTable();
+}
+
+function renderCardTxTable() {
+const rows = monthExpenses().filter((e) => e.payment === 'credito').map((e) => ({
+description: e.description, date: e.date, card: cardName(e.cardId) || 'Sem cartão vinculado', value: e.value
+}));
+const columns = [
+{ key: 'description', label: 'Compra', sortable: true },
+{ key: 'date', label: 'Data', render: (v) => formatDate(v) },
+{ key: 'card', label: 'Cartão' },
+{ key: 'value', label: 'Valor', align: 'right', render: (v) => el('span', 'mono', fmt(v)) }
+];
+if (!cardTxTable) {
+cardTxTable = window.skipUI.table('#card-tx-table', { columns, rows, pageSize: 8, empty: 'Nenhuma compra no crédito neste mês.' });
+} else {
+cardTxTable.setRows(rows);
+}
+}
+
+function renderCounts() {
+$('#count-expenses').textContent = expenses.length + (expenses.length === 1 ? ' gasto' : ' gastos');
+$('#count-cards').textContent = cards.length + (cards.length === 1 ? ' cartão' : ' cartões');
+}
+
+function renderAll() {
+populateSelects();
+renderKpis();
+renderCategoryChart();
+renderPayChart();
+renderRecent();
+renderExpenseTable();
+renderCards();
+renderCounts();
+}
+
+// Expense dialog
+function clearErrors(prefix) {
+$$('[id^="err-"]').forEach((n) => { n.hidden = true; });
+}
+function openExpense(id) {
+clearErrors();
+const f = $('#form-expense');
+f.reset();
+populateSelects();
+if (id) {
+const e = expenses.find((x) => x.id === id);
+if (!e) return;
+$('#dlg-expense-title').textContent = 'Editar gasto';
+$('#exp-id').value = e.id;
+$('#exp-desc').value = e.description;
+$('#exp-value').value = e.value;
+$('#exp-date').value = e.date;
+$('#exp-cat').value = e.category;
+$('#exp-pay').value = e.payment;
+$('#exp-card').value = e.cardId || '';
+$('#exp-note').value = e.note || '';
+} else {
+$('#dlg-expense-title').textContent = 'Novo gasto';
+$('#exp-id').value = '';
+$('#exp-date').value = todayISO();
+}
+$('#dlg-expense').showModal();
+}
+
+$('#form-expense').addEventListener('submit', (ev) => {
+ev.preventDefault();
+clearErrors();
+const desc = $('#exp-desc').value.trim();
+const value = parseFloat($('#exp-value').value);
+const date = $('#exp-date').value;
+let ok = true;
+if (!desc) { $('#err-desc').hidden = false; ok = false; }
+if (!(value > 0)) { $('#err-value').hidden = false; ok = false; }
+if (!date || isNaN(new Date(date + 'T00:00:00').getTime())) { $('#err-date').hidden = false; ok = false; }
+if (!ok) { window.skipUI.toast('Revise os campos destacados.', { type: 'error' }); return; }
+
+const id = $('#exp-id').value;
+const payload = {
+description: desc,
+value: Math.round(value * 100) / 100,
+date,
+category: $('#exp-cat').value,
+payment: $('#exp-pay').value,
+cardId: $('#exp-card').value || null,
+note: $('#exp-note').value.trim()
+};
+if (id) {
+expenses = expenses.map((e) => (e.id === id ? { ...e, ...payload } : e));
+window.skipUI.toast('Gasto atualizado com sucesso.', { type: 'success' });
+} else {
+expenses.push({ id: uid(), ...payload });
+window.skipUI.toast('Gasto registrado com sucesso.', { type: 'success' });
+}
+saveExpenses();
+$('#dlg-expense').close();
+renderAll();
+});
+
+// Card dialog
+function openCard(id) {
+clearErrors();
+$('#form-card').reset();
+if (id) {
+const c = cards.find((x) => x.id === id);
+if (!c) return;
+$('#dlg-card-title').textContent = 'Editar cartão';
+$('#card-id').value = c.id;
+$('#card-nick').value = c.nickname;
+$('#card-brand').value = c.brand || '';
+$('#card-limit').value = c.limit;
+$('#card-close').value = c.closeDay;
+$('#card-due').value = c.dueDay;
+} else {
+$('#dlg-card-title').textContent = 'Novo cartão';
+$('#card-id').value = '';
+}
+$('#dlg-card').showModal();
+}
+
+$('#form-card').addEventListener('submit', (ev) => {
+ev.preventDefault();
+clearErrors();
+const nick = $('#card-nick').value.trim();
+const limit = parseFloat($('#card-limit').value);
+const close = parseInt($('#card-close').value, 10);
+const due = parseInt($('#card-due').value, 10);
+let ok = true;
+if (!nick) { $('#err-card-nick').hidden = false; ok = false; }
+if (!(limit > 0)) { $('#err-card-limit').hidden = false; ok = false; }
+if (!(close >= 1 && close <= 31 && due >= 1 && due <= 31)) { $('#err-card-days').hidden = false; ok = false; }
+if (!ok) { window.skipUI.toast('Revise os dados do cartão.', { type: 'error' }); return; }
+
+const id = $('#card-id').value;
+const payload = {
+nickname: nick,
+brand: $('#card-brand').value.trim(),
+limit: Math.round(limit * 100) / 100,
+closeDay: close,
+dueDay: due
+};
+if (id) {
+cards = cards.map((c) => (c.id === id ? { ...c, ...payload } : c));
+window.skipUI.toast('Cartão atualizado.', { type: 'success' });
+} else {
+cards.push({ id: uid(), ...payload });
+window.skipUI.toast('Cartão cadastrado.', { type: 'success' });
+}
+saveCards();
+$('#dlg-card').close();
+renderAll();
+});
+
+// Delete confirmation
+function askDelete(kind, id) {
+pendingDelete = { kind, id };
+$('#confirm-title').textContent = kind === 'expense' ? 'Excluir gasto?' : 'Excluir cartão?';
+$('#confirm-text').textContent = kind === 'expense'
+? 'O lançamento será removido deste navegador. Esta ação não pode ser desfeita.'
+: 'O cartão será removido. Gastos vinculados continuarão, mas sem cartão associado.';
+$('#dlg-confirm').showModal();
+}
+$('#confirm-ok').addEventListener('click', () => {
+if (!pendingDelete) return;
+if (pendingDelete.kind === 'expense') {
+expenses = expenses.filter((e) => e.id !== pendingDelete.id);
+saveExpenses();
+window.skipUI.toast('Gasto excluído.');
+} else {
+cards = cards.filter((c) => c.id !== pendingDelete.id);
+expenses = expenses.map((e) => (e.cardId === pendingDelete.id ? { ...e, cardId: null } : e));
+saveCards();
+saveExpenses();
+window.skipUI.toast('Cartão excluído.');
+}
+pendingDelete = null;
+$('#dlg-confirm').close();
+renderAll();
+});
+
+// Wipe all
+function wipeAll() {
+pendingDelete = { kind: 'wipe' };
+$('#confirm-title').textContent = 'Apagar todos os dados locais?';
+$('#confirm-text').textContent = 'Todos os gastos e cartões deste navegador serão removidos permanentemente.';
+$('#dlg-confirm').showModal();
+}
+const origOk = $('#confirm-ok');
+origOk.addEventListener('click', () => {
+if (pendingDelete && pendingDelete.kind === 'wipe') {
+expenses = []; cards = [];
+saveExpenses(); saveCards();
+pendingDelete = null;
+$('#dlg-confirm').close();
+window.skipUI.toast('Todos os dados locais foram apagados.', { type: 'success' });
+renderAll();
+}
+}, true);
+
+// Bank simulation
+function renderBankList() {
+const list = $('#inst-list');
+list.replaceChildren(...BANKS.map((name) => {
+const b = el('button', 'inst-btn', el('div', 'font-semibold text-sm', name), el('div', 'muted text-xs', 'Instituição fictícia de demonstração'));
+b.type = 'button';
+b.setAttribute('aria-pressed', 'false');
+b.addEventListener('click', () => {
+selectedBank = name;
+$$('.inst-btn').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+b.setAttribute('aria-pressed', 'true');
+$('#btn-bank-simulate').disabled = false;
+});
+return b;
+}));
+}
+$('[data-action="connect-bank"]').addEventListener('click', openBank);
+function openBank() {
+selectedBank = null;
+$('#bank-step-1').hidden = false;
+$('#bank-step-2').hidden = true;
+$('#btn-bank-simulate').disabled = true;
+renderBankList();
+$('#dlg-bank').showModal();
+}
+$('#btn-bank-simulate').addEventListener('click', () => {
+if (!selectedBank) return;
+$('#bank-step-1').hidden = true;
+$('#bank-step-2').hidden = false;
+$('#bank-result').replaceChildren(
+el('div', 'font-semibold text-sm', 'Demonstração concluída'),
+el('p', 'text-sm m-0 mt-2', 'Demonstração concluída; nenhum banco foi conectado e nenhum dado bancário foi acessado.'),
+el('p', 'muted text-xs m-0 mt-2', 'Instituição simulada: ' + selectedBank)
+);
+$('#btn-bank-simulate').disabled = true;
+$('#bank-status').textContent = 'Simulação concluída (nenhum banco conectado)';
+window.skipUI.toast('Simulação concluída. Nenhum dado bancário foi acessado.');
+});
+
+// CSV export
+function exportCsv() {
+const list = filteredExpenses().slice().sort((a, b) => a.date.localeCompare(b.date));
+if (!list.length) {
+window.skipUI.toast('Não há lançamentos para exportar neste filtro.', { type: 'error' });
+return;
+}
+const header = ['Data', 'Descrição', 'Categoria', 'Pagamento', 'Cartão', 'Valor', 'Observação'];
+const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+const lines = [header.join(';')];
+list.forEach((e) => {
+lines.push([
+formatDate(e.date), e.description, e.category, PAY_LABELS[e.payment], cardName(e.cardId),
+e.value.toFixed(2).replace('.', ','), e.note || ''
+].map(esc).join(';'));
+});
+const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = 'lancamentos-gastos.csv';
+a.click();
+setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+window.skipUI.toast('CSV gerado com ' + list.length + ' lançamento(s).', { type: 'success' });
+}
+$('#btn-export-csv').addEventListener('click', exportCsv);
+$('#btn-export-csv-2').addEventListener('click', exportCsv);
+
+// Navigation
+function showView(name) {
+$$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
+$$('[data-view]').forEach((b) => {
+if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+else b.removeAttribute('aria-current');
+});
+window.scrollTo({ top: 0 });
+}
+$$('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+$$('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
+
+$$('[data-action="new-expense"]').forEach((b) => b.addEventListener('click', () => openExpense(null)));
+$$('[data-action="new-card"]').forEach((b) => b.addEventListener('click', () => openCard(null)));
+$$('[data-action="wipe"]').forEach((b) => b.addEventListener('click', wipeAll));
+$('#btn-print').addEventListener('click', () => { window.print(); });
+
+// Filters
+['#filter-month', '#filter-cat', '#filter-search'].forEach((s) => {
+$(s).addEventListener('input', renderAll);
+$(s).addEventListener('change', renderAll);
+});
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+$('#filter-month').value = (todayISO()).slice(0, 7);
+populateSelects();
+renderAll();
+});
+})();
+</script>
+</body>
+</html>
